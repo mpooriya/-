@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-author="mpooriya">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ذکرشمار | Zekr Counter</title>
+  <meta name="description" content="اپلیکیشن شمارش ذکر — ساده، آرام و حرفه‌ای. نمونه‌ی اولیه." />
+  <meta name="author" content="mpooriya" />
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%230c1a1e'/><circle cx='50' cy='50' r='26' fill='none' stroke='%233ec6a6' stroke-width='6'/></svg>" />
+  <style>
+    :root{
+      --bg:#0c1a1e; --bg-2:#0a1518; --surface:#12252b; --surface-2:#183138;
+      --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
+      --text:#eaf4f2; --text-soft:#9fbcb7; --text-dim:#688079;
+      --primary:#3ec6a6; --primary-2:#2a9d8f; --gold:#e0be6a;
+      --glow:0 0 40px rgba(62,198,166,.35);
+      --font:'Vazirmatn',system-ui,-apple-system,'Segoe UI',sans-serif;
+    }
+    [data-theme="light"]{
+      --bg:#eef4f2; --bg-2:#e3ece9; --surface:#ffffff; --surface-2:#f2f7f5;
+      --line:rgba(20,45,40,.10); --line-2:rgba(20,45,40,.18);
+      --text:#122924; --text-soft:#4c6b64; --text-dim:#7d9089;
+      --glow:0 0 40px rgba(62,198,166,.25);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%}
+    body{font-family:var(--font);background:
+      radial-gradient(1000px 700px at 50% -10%, #10262b, var(--bg-2));
+      display:grid;place-items:center;min-height:100vh;color:var(--text);overflow:hidden}
+    [data-theme="light"] body{background:radial-gradient(1000px 700px at 50% -10%, #f6fbf9, var(--bg-2))}
+
+    /* phone frame */
+    .phone{position:relative;width:100%;max-width:420px;height:100vh;max-height:900px;background:var(--bg);
+      display:flex;flex-direction:column;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.5)}
+    @media(min-width:460px){ .phone{border-radius:38px;border:1px solid var(--line-2);height:860px} }
+    /* subtle grid bg */
+    .phone::before{content:"";position:absolute;inset:0;opacity:.4;pointer-events:none;
+      background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+      background-size:34px 34px;mask:radial-gradient(circle at 50% 30%,#000,transparent 75%)}
+
+    /* header */
+    .top{display:flex;align-items:center;justify-content:space-between;padding:20px 22px 8px;position:relative;z-index:2}
+    .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:1.1rem}
+    .brand .dot{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--primary),var(--primary-2));
+      display:grid;place-items:center;box-shadow:var(--glow)}
+    .brand .dot::after{content:"";width:12px;height:12px;border:2.5px solid #0c1a1e;border-radius:50%}
+    .lang-pill{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:100px;padding:3px;gap:2px}
+    .lang-pill button{border:0;background:none;font-family:inherit;font-weight:700;font-size:.72rem;color:var(--text-dim);
+      padding:5px 9px;border-radius:100px;cursor:pointer;transition:.2s}
+    .lang-pill button.on{background:var(--primary);color:#08211c}
+
+    /* screens */
+    .screens{flex:1;position:relative;z-index:1;overflow:hidden}
+    .screen{position:absolute;inset:0;padding:8px 22px 20px;display:flex;flex-direction:column;
+      opacity:0;transform:translateY(10px);pointer-events:none;transition:.35s;overflow-y:auto}
+    .screen.active{opacity:1;transform:none;pointer-events:auto}
+
+    /* counter screen */
+    .dhikr-head{text-align:center;margin-top:6px}
+    .dhikr-ar{font-size:1.9rem;font-weight:700;line-height:1.7;color:var(--text)}
+    .dhikr-tr{font-size:.9rem;color:var(--text-soft);margin-top:2px}
+    .change{margin:12px auto 0;display:inline-flex;align-items:center;gap:6px;background:var(--surface);
+      border:1px solid var(--line);color:var(--text-soft);font-family:inherit;font-size:.82rem;font-weight:600;
+      padding:7px 16px;border-radius:100px;cursor:pointer;transition:.2s}
+    .change:active{transform:scale(.96)}
+
+    .ring-wrap{flex:1;display:grid;place-items:center;min-height:250px}
+    .tap{position:relative;width:260px;height:260px;cursor:pointer;display:grid;place-items:center;user-select:none}
+    .tap svg{position:absolute;inset:0;transform:rotate(-90deg)}
+    .tap .track{fill:none;stroke:var(--line-2);stroke-width:10}
+    .tap .prog{fill:none;stroke:url(#g);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .3s ease}
+    .tap .inner{position:relative;width:212px;height:212px;border-radius:50%;background:
+      radial-gradient(circle at 50% 40%, var(--surface-2), var(--surface));
+      border:1px solid var(--line-2);display:grid;place-items:center;transition:transform .1s}
+    .tap.pulse .inner{transform:scale(.955)}
+    .count{font-size:4.6rem;font-weight:800;line-height:1;color:var(--text);font-variant-numeric:tabular-nums}
+    .of{font-size:.95rem;color:var(--text-dim);margin-top:8px}
+    .tap-hint{text-align:center;color:var(--text-dim);font-size:.82rem;margin-top:2px;height:1.2em}
+
+    .counter-foot{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px}
+    .rounds{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:9px 18px;text-align:center}
+    .rounds b{display:block;font-size:1.2rem;color:var(--gold);font-weight:800}
+    .rounds span{font-size:.72rem;color:var(--text-dim)}
+    .reset{width:52px;height:52px;border-radius:14px;background:var(--surface);border:1px solid var(--line);
+      color:var(--text-soft);font-size:1.2rem;cursor:pointer;transition:.2s}
+    .reset:active{transform:scale(.93)}
+
+    /* history */
+    .sec-title{font-size:.78rem;font-weight:700;color:var(--text-dim);letter-spacing:.4px;margin:16px 2px 10px}
+    .stat-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .stat{background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);
+      border-radius:18px;padding:18px 16px;text-align:center}
+    .stat .n{font-size:2rem;font-weight:800;color:var(--primary)}
+    .stat .l{font-size:.78rem;color:var(--text-soft);margin-top:2px}
+    .stat.gold .n{color:var(--gold)}
+    .day-list{display:flex;flex-direction:column;gap:9px}
+    .day-item{display:flex;align-items:center;justify-content:space-between;background:var(--surface);
+      border:1px solid var(--line);border-radius:14px;padding:13px 16px}
+    .day-item .d{font-size:.9rem;font-weight:600}
+    .day-item .c{font-size:.9rem;font-weight:800;color:var(--primary)}
+    .day-item .c small{color:var(--text-dim);font-weight:600;font-size:.72rem}
+    .empty{text-align:center;color:var(--text-dim);padding:40px 0;font-size:.9rem}
+
+    /* settings */
+    .set-item{display:flex;align-items:center;justify-content:space-between;background:var(--surface);
+      border:1px solid var(--line);border-radius:14px;padding:15px 16px;margin-bottom:10px}
+    .set-item .lbl{display:flex;align-items:center;gap:11px;font-size:.94rem;font-weight:600}
+    .set-item .ic{width:34px;height:34px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;font-size:1.1rem}
+    .seg{display:flex;background:var(--surface-2);border-radius:100px;padding:3px;gap:2px}
+    .seg button{border:0;background:none;font-family:inherit;font-weight:700;font-size:.78rem;color:var(--text-dim);
+      padding:6px 13px;border-radius:100px;cursor:pointer;transition:.2s}
+    .seg button.on{background:var(--primary);color:#08211c}
+    .switch{width:48px;height:28px;border-radius:100px;background:var(--surface-2);border:1px solid var(--line);
+      position:relative;cursor:pointer;transition:.25s;flex-shrink:0}
+    .switch::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:22px;height:22px;border-radius:50%;
+      background:var(--text-dim);transition:.25s}
+    .switch.on{background:var(--primary);border-color:var(--primary)}
+    .switch.on::after{inset-inline-start:calc(100% - 24px);background:#08211c}
+    .support{margin-top:8px;background:linear-gradient(135deg,rgba(224,190,106,.16),rgba(224,190,106,.06));
+      border:1px solid rgba(224,190,106,.35);border-radius:18px;padding:20px;text-align:center}
+    .support .h{font-weight:800;color:var(--gold);margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:7px}
+    .support p{font-size:.84rem;color:var(--text-soft);margin-bottom:14px;line-height:1.8}
+    .support button{background:linear-gradient(135deg,var(--gold),#c99f45);color:#2a1e05;border:0;font-family:inherit;
+      font-weight:800;padding:11px 26px;border-radius:100px;cursor:pointer;font-size:.9rem}
+    .about{text-align:center;color:var(--text-dim);font-size:.74rem;margin-top:16px;line-height:1.8}
+
+    /* bottom nav */
+    .nav{display:flex;background:var(--surface);border-top:1px solid var(--line);position:relative;z-index:2}
+    .nav button{flex:1;border:0;background:none;font-family:inherit;color:var(--text-dim);padding:11px 0 14px;
+      cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;transition:.2s}
+    .nav button .i{font-size:1.35rem;line-height:1}
+    .nav button span{font-size:.7rem;font-weight:600}
+    .nav button.on{color:var(--primary)}
+
+    /* dhikr picker sheet */
+    .sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.3s;z-index:9}
+    .sheet-bg.open{opacity:1;pointer-events:auto}
+    .sheet{position:absolute;inset-inline:0;bottom:0;background:var(--surface);border-radius:26px 26px 0 0;
+      border-top:1px solid var(--line-2);padding:20px;z-index:10;transform:translateY(100%);transition:.35s cubic-bezier(.3,.8,.3,1);max-height:80%;overflow-y:auto}
+    .sheet.open{transform:none}
+    .sheet h3{text-align:center;margin-bottom:6px}
+    .grab{width:40px;height:4px;border-radius:100px;background:var(--line-2);margin:0 auto 14px}
+    .dopt{display:flex;align-items:center;justify-content:space-between;padding:14px 14px;border-radius:14px;
+      border:1px solid var(--line);margin-bottom:9px;cursor:pointer;transition:.2s}
+    .dopt.sel{border-color:var(--primary);background:rgba(62,198,166,.08)}
+    .dopt .a{font-size:1.25rem;font-weight:700}
+    .dopt .t{font-size:.76rem;color:var(--text-soft)}
+    .dopt .tg{font-size:.74rem;color:var(--text-dim);background:var(--surface-2);padding:4px 10px;border-radius:100px}
+
+    .toast{position:absolute;bottom:88px;inset-inline:0;margin:0 auto;width:max-content;max-width:80%;
+      background:var(--text);color:var(--bg);padding:10px 20px;border-radius:100px;font-size:.85rem;font-weight:600;
+      z-index:20;opacity:0;transform:translateY(12px);transition:.3s;pointer-events:none}
+    .toast.show{opacity:1;transform:none}
+    .done-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(62,198,166,.28),transparent 60%);
+      z-index:8;opacity:0;pointer-events:none;transition:.5s}
+    .done-flash.show{opacity:1}
+  </style>
+</head>
+<body>
+  <div class="phone" id="phone">
+    <div class="done-flash" id="flash"></div>
+
+    <!-- header -->
+    <div class="top">
+      <div class="brand"><span class="dot"></span> <span id="appName">ذکرشمار</span></div>
+      <div class="lang-pill">
+        <button data-lang="fa" class="on">فا</button>
+        <button data-lang="ar">ع</button>
+        <button data-lang="en">EN</button>
+      </div>
+    </div>
+
+    <div class="screens">
+      <!-- COUNTER -->
+      <section class="screen active" id="s-counter">
+        <div class="dhikr-head">
+          <div class="dhikr-ar" id="dhikrAr">سُبْحَانَ اللّٰه</div>
+          <div class="dhikr-tr" id="dhikrTr">سبحان‌الله</div>
+          <button class="change" id="changeBtn">🔁 <span id="t_change">تغییر ذکر</span></button>
+        </div>
+
+        <div class="ring-wrap">
+          <div class="tap" id="tap">
+            <svg viewBox="0 0 260 260">
+              <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#3ec6a6"/><stop offset="1" stop-color="#2a9d8f"/>
+              </linearGradient></defs>
+              <circle class="track" cx="130" cy="130" r="120"/>
+              <circle class="prog" id="prog" cx="130" cy="130" r="120"/>
+            </svg>
+            <div class="inner">
+              <div style="text-align:center">
+                <div class="count" id="count">0</div>
+                <div class="of"><span id="cur">0</span> <span id="t_of">از</span> <span id="tgt">33</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="tap-hint" id="t_hint">برای شمارش لمس کنید</div>
+
+        <div class="counter-foot">
+          <button class="reset" id="resetBtn" title="بازنشانی">↺</button>
+          <div class="rounds"><b id="rounds">0</b><span id="t_round">دور</span></div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="screen" id="s-history">
+        <div class="sec-title" id="t_overview">یک نگاه</div>
+        <div class="stat-row">
+          <div class="stat"><div class="n" id="todayTotal">0</div><div class="l" id="t_today">مجموع امروز</div></div>
+          <div class="stat gold"><div class="n" id="streak">0</div><div class="l" id="t_streak">روزهای متوالی</div></div>
+        </div>
+        <div class="sec-title" id="t_recent">روزهای اخیر</div>
+        <div class="day-list" id="dayList"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="screen" id="s-settings">
+        <div class="sec-title" id="t_prefs">تنظیمات</div>
+        <div class="set-item">
+          <div class="lbl"><span class="ic">🎨</span> <span id="t_theme">ظاهر</span></div>
+          <div class="seg" id="themeSeg">
+            <button data-theme="dark" class="on" id="t_dark">تیره</button>
+            <button data-theme="light" id="t_light">روشن</button>
+          </div>
+        </div>
+        <div class="set-item">
+          <div class="lbl"><span class="ic">🔔</span> <span id="t_reminder">یادآوری روزانه</span></div>
+          <div class="switch on" id="remSwitch"></div>
+        </div>
+        <div class="set-item">
+          <div class="lbl"><span class="ic">📳</span> <span id="t_vibe">لرزش</span></div>
+          <div class="switch on" id="vibeSwitch"></div>
+        </div>
+
+        <div class="support">
+          <div class="h">💛 <span id="t_support">حمایت از توسعه‌دهنده</span></div>
+          <p id="t_supportText">اگر این اپ برایتان مفید بود، با حمایت اختیاری به توسعه‌اش کمک کنید.</p>
+          <button id="supportBtn"><span id="t_supportBtn">حمایت می‌کنم</span></button>
+        </div>
+        <div class="about" id="t_about">نمونه‌ی اولیه — طراحی و توسعه: mpooriya</div>
+      </section>
+    </div>
+
+    <!-- bottom nav -->
+    <nav class="nav">
+      <button data-screen="counter" class="on"><span class="i">📿</span><span id="t_tabCounter">شمارنده</span></button>
+      <button data-screen="history"><span class="i">📊</span><span id="t_tabHistory">تاریخچه</span></button>
+      <button data-screen="settings"><span class="i">⚙️</span><span id="t_tabSettings">تنظیمات</span></button>
+    </nav>
+
+    <!-- dhikr picker -->
+    <div class="sheet-bg" id="sheetBg"></div>
+    <div class="sheet" id="sheet">
+      <div class="grab"></div>
+      <h3 id="t_choose">انتخاب ذکر</h3>
+      <div id="dopts" style="margin-top:14px"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    /* signature */ console.log('%c◆ طراحی و توسعه: mpooriya','color:#3ec6a6;font-weight:bold;font-size:14px');
+    window.__author='mpooriya';
+
+    const adhkar=[
+      {key:'sub', ar:'سُبْحَانَ اللّٰه', fa:'سبحان‌الله', en:'Subhan Allah', target:33},
+      {key:'ham', ar:'الْحَمْدُ لِلّٰه', fa:'الحمدلله', en:'Alhamdulillah', target:33},
+      {key:'akb', ar:'اللّٰهُ أَكْبَر', fa:'الله‌اکبر', en:'Allahu Akbar', target:34},
+      {key:'tah', ar:'لَا إِلٰهَ إِلَّا اللّٰه', fa:'لا اله الا الله', en:'La ilaha illa Allah', target:100},
+      {key:'ast', ar:'أَسْتَغْفِرُ اللّٰه', fa:'استغفرالله', en:'Astaghfirullah', target:100},
+      {key:'sal', ar:'اللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّد', fa:'صلوات', en:'Salawat', target:100},
+    ];
+    const I18N={
+      fa:{dir:'rtl',appName:'ذکرشمار',change:'تغییر ذکر',of:'از',hint:'برای شمارش لمس کنید',round:'دور',
+        overview:'یک نگاه',today:'مجموع امروز',streak:'روزهای متوالی',recent:'روزهای اخیر',prefs:'تنظیمات',
+        theme:'ظاهر',dark:'تیره',light:'روشن',reminder:'یادآوری روزانه',vibe:'لرزش',support:'حمایت از توسعه‌دهنده',
+        supportText:'اگر این اپ برایتان مفید بود، با حمایت اختیاری به توسعه‌اش کمک کنید.',supportBtn:'حمایت می‌کنم',
+        about:'نمونه‌ی اولیه — طراحی و توسعه: mpooriya',tabCounter:'شمارنده',tabHistory:'تاریخچه',tabSettings:'تنظیمات',
+        choose:'انتخاب ذکر',done:'یک دور کامل شد ✨',reset:'شمارنده صفر شد',thanks:'سپاس از حمایت شما 💛',locale:'fa-IR'},
+      ar:{dir:'rtl',appName:'عدّاد الذكر',change:'تغيير الذكر',of:'من',hint:'المس للعدّ',round:'جولة',
+        overview:'نظرة',today:'مجموع اليوم',streak:'أيام متتالية',recent:'الأيام الأخيرة',prefs:'الإعدادات',
+        theme:'المظهر',dark:'داكن',light:'فاتح',reminder:'تذكير يومي',vibe:'اهتزاز',support:'ادعم المطوّر',
+        supportText:'إذا كان هذا التطبيق مفيدًا لك، فادعم تطويره بتبرّع اختياري.',supportBtn:'أدعم',
+        about:'نموذج أولي — تصميم وتطوير: mpooriya',tabCounter:'العدّاد',tabHistory:'السجل',tabSettings:'الإعدادات',
+        choose:'اختر الذكر',done:'اكتملت جولة ✨',reset:'تم تصفير العدّاد',thanks:'شكرًا لدعمك 💛',locale:'ar'},
+      en:{dir:'ltr',appName:'Zekr Counter',change:'Change dhikr',of:'of',hint:'Tap to count',round:'Rounds',
+        overview:'Overview',today:'Today total',streak:'Day streak',recent:'Recent days',prefs:'Settings',
+        theme:'Theme',dark:'Dark',light:'Light',reminder:'Daily reminder',vibe:'Vibration',support:'Support the developer',
+        supportText:'If this app is useful to you, support its development with an optional donation.',supportBtn:'Support',
+        about:'Prototype — designed & built by mpooriya',tabCounter:'Counter',tabHistory:'History',tabSettings:'Settings',
+        choose:'Choose dhikr',done:'Round complete ✨',reset:'Counter reset',thanks:'Thank you for your support 💛',locale:'en-US'},
+    };
+
+    const $=id=>document.getElementById(id);
+    const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+    const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+    const todayKey=()=>new Date().toISOString().slice(0,10);
+
+    let st=load('zekr_st',{lang:'fa',theme:'dark',vibe:true,reminder:true,dhikr:'sub'});
+    let sessions=load('zekr_sessions',{}); // {dhikrKey:{count,rounds}}
+    let days=load('zekr_days',{}); // {'YYYY-MM-DD': total}
+    const C=2*Math.PI*120;
+    $('prog').style.strokeDasharray=C;
+
+    function curDhikr(){return adhkar.find(a=>a.key===st.dhikr)||adhkar[0]}
+    function sess(){return sessions[st.dhikr]||(sessions[st.dhikr]={count:0,rounds:0})}
+    function locNum(n){return Number(n).toLocaleString(I18N[st.lang].locale)}
+
+    function renderCounter(){
+      const d=curDhikr(), s=sess(), t=I18N[st.lang];
+      $('dhikrAr').textContent=d.ar;
+      $('dhikrTr').textContent = st.lang==='en'?d.en:(st.lang==='ar'?'':d.fa);
+      $('dhikrTr').style.display = st.lang==='ar'?'none':'block';
+      $('count').textContent=locNum(s.count);
+      $('cur').textContent=locNum(s.count);
+      $('tgt').textContent=locNum(d.target);
+      $('rounds').textContent=locNum(s.rounds);
+      const off=C*(1-s.count/d.target);
+      $('prog').style.strokeDashoffset=off;
+    }
+    function renderHistory(){
+      const t=I18N[st.lang];
+      $('todayTotal').textContent=locNum(days[todayKey()]||0);
+      // streak
+      let streak=0,dt=new Date();
+      while(true){const k=dt.toISOString().slice(0,10); if(days[k]&&days[k]>0){streak++;dt.setDate(dt.getDate()-1)}else break;}
+      $('streak').textContent=locNum(streak);
+      const keys=Object.keys(days).filter(k=>days[k]>0).sort().reverse().slice(0,7);
+      const list=$('dayList');
+      if(!keys.length){list.innerHTML=`<div class="empty">${st.lang==='en'?'No dhikr recorded yet':(st.lang==='ar'?'لا يوجد ذكر مسجّل بعد':'هنوز ذکری ثبت نشده')}</div>`;return}
+      list.innerHTML=keys.map(k=>{
+        const dd=new Date(k).toLocaleDateString(t.locale,{month:'long',day:'numeric',weekday:'short'});
+        return `<div class="day-item"><span class="d">${dd}</span><span class="c">${locNum(days[k])} <small>${st.lang==='en'?'':'ذکر'}</small></span></div>`;
+      }).join('');
+    }
+    function applyLang(){
+      const t=I18N[st.lang];
+      document.documentElement.lang=st.lang; document.documentElement.dir=t.dir;
+      $('appName').textContent=t.appName; $('t_change').textContent=t.change; $('t_of').textContent=t.of;
+      $('t_hint').textContent=t.hint; $('t_round').textContent=t.round; $('t_overview').textContent=t.overview;
+      $('t_today').textContent=t.today; $('t_streak').textContent=t.streak; $('t_recent').textContent=t.recent;
+      $('t_prefs').textContent=t.prefs; $('t_theme').textContent=t.theme; $('t_dark').textContent=t.dark;
+      $('t_light').textContent=t.light; $('t_reminder').textContent=t.reminder; $('t_vibe').textContent=t.vibe;
+      $('t_support').textContent=t.support; $('t_supportText').textContent=t.supportText; $('t_supportBtn').textContent=t.supportBtn;
+      $('t_about').textContent=t.about; $('t_tabCounter').textContent=t.tabCounter; $('t_tabHistory').textContent=t.tabHistory;
+      $('t_tabSettings').textContent=t.tabSettings; $('t_choose').textContent=t.choose;
+      document.querySelectorAll('.lang-pill button').forEach(b=>b.classList.toggle('on',b.dataset.lang===st.lang));
+      renderCounter();renderHistory();buildSheet();
+    }
+    function applyTheme(){
+      document.documentElement.setAttribute('data-theme',st.theme);
+      document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.theme===st.theme));
+    }
+    let toastT;
+    function toast(m){const el=$('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1800)}
+
+    // tap to count
+    function tapCount(){
+      const d=curDhikr(), s=sess();
+      s.count++;
+      days[todayKey()]=(days[todayKey()]||0)+1;
+      if(st.vibe&&navigator.vibrate)navigator.vibrate(12);
+      const tap=$('tap');tap.classList.add('pulse');setTimeout(()=>tap.classList.remove('pulse'),110);
+      if(s.count>=d.target){
+        s.rounds++; s.count=0;
+        if(st.vibe&&navigator.vibrate)navigator.vibrate([20,40,20]);
+        const f=$('flash');f.classList.add('show');setTimeout(()=>f.classList.remove('show'),500);
+        toast(I18N[st.lang].done);
+      }
+      save('zekr_sessions',sessions);save('zekr_days',days);
+      renderCounter();
+    }
+    $('tap').addEventListener('click',tapCount);
+    $('resetBtn').addEventListener('click',()=>{const s=sess();s.count=0;save('zekr_sessions',sessions);renderCounter();toast(I18N[st.lang].reset)});
+
+    // nav
+    document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>{
+      document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+      document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+      $('s-'+b.dataset.screen).classList.add('active');
+      if(b.dataset.screen==='history')renderHistory();
+    }));
+    // lang
+    document.querySelectorAll('.lang-pill button').forEach(b=>b.addEventListener('click',()=>{st.lang=b.dataset.lang;save('zekr_st',st);applyLang()}));
+    // theme
+    document.querySelectorAll('#themeSeg button').forEach(b=>b.addEventListener('click',()=>{st.theme=b.dataset.theme;save('zekr_st',st);applyTheme()}));
+    // switches
+    $('vibeSwitch').addEventListener('click',()=>{st.vibe=!st.vibe;$('vibeSwitch').classList.toggle('on',st.vibe);save('zekr_st',st)});
+    $('remSwitch').addEventListener('click',()=>{st.reminder=!st.reminder;$('remSwitch').classList.toggle('on',st.reminder);save('zekr_st',st)});
+    $('supportBtn').addEventListener('click',()=>toast(I18N[st.lang].thanks));
+
+    // dhikr sheet
+    function buildSheet(){
+      $('dopts').innerHTML=adhkar.map(a=>`
+        <div class="dopt ${a.key===st.dhikr?'sel':''}" data-k="${a.key}">
+          <div><div class="a">${a.ar}</div><div class="t">${st.lang==='en'?a.en:(st.lang==='ar'?'':a.fa)}</div></div>
+          <div class="tg">${I18N[st.lang].of==='of'?'':''}${locNum(a.target)}</div>
+        </div>`).join('');
+      document.querySelectorAll('.dopt').forEach(o=>o.addEventListener('click',()=>{
+        st.dhikr=o.dataset.k;save('zekr_st',st);renderCounter();closeSheet();
+      }));
+    }
+    function openSheet(){$('sheet').classList.add('open');$('sheetBg').classList.add('open')}
+    function closeSheet(){$('sheet').classList.remove('open');$('sheetBg').classList.remove('open')}
+    $('changeBtn').addEventListener('click',openSheet);
+    $('sheetBg').addEventListener('click',closeSheet);
+    $('vibeSwitch').classList.toggle('on',st.vibe);
+    $('remSwitch').classList.toggle('on',st.reminder);
+
+    applyTheme();applyLang();
+  </script>
+</body>
+</html>
